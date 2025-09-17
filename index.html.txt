@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+  <meta charset="UTF-8">
+  <title>محاسبه اقساط گوشی</title>
+  <style>
+    body { font-family: Vazir, Tahoma; direction: rtl; text-align: right; padding: 20px; }
+    label { display: block; margin-top: 10px; }
+    input { padding: 5px; margin-top: 5px; width: 200px; text-align: left; direction: ltr; }
+    button { margin-top: 15px; padding: 10px 15px; cursor: pointer; }
+    .result { margin-top: 20px; padding: 15px; border: 1px solid #ccc; border-radius: 10px; background: #f9f9f9; }
+    table { border-collapse: collapse; width: 100%; margin-top: 15px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+    th { background: #eee; }
+  </style>
+</head>
+<body>
+  <h2>محاسبه خرید قسطی گوشی</h2>
+  
+  <label>قیمت گوشی (ریال): <input type="text" id="price" oninput="formatInput(this)"></label>
+  <label>درصد اضافه (مثلاً 10): <input type="number" id="extraPercent"></label>
+  <label>پیش پرداخت (ریال): <input type="text" id="prePay" oninput="formatInput(this)"></label>
+  <label>تعداد ماه: <input type="number" id="months"></label>
+  <label>درصد سود ماهیانه (مثلاً 5): <input type="number" id="monthPercent"></label>
+  
+  <button onclick="calc()">محاسبه</button>
+  
+  <div class="result" id="result"></div>
+  
+  <script>
+    function formatNumber(num) {
+      return num.toLocaleString('fa-IR');
+    }
+
+    function roundUp(num) {
+      return Math.ceil(num / 10000) * 10000;
+    }
+
+    function formatInput(el) {
+      let value = el.value.replace(/,/g, ""); 
+      if (value === "") return;
+      if (!isNaN(value)) {
+        el.value = Number(value).toLocaleString('en-US');
+      }
+    }
+
+    function getRawNumber(elId) {
+      let raw = document.getElementById(elId).value.replace(/,/g, "");
+      return raw === "" ? 0 : Number(raw);
+    }
+
+    function calc() {
+      let price = getRawNumber('price');
+      let extraPercent = Number(document.getElementById('extraPercent').value) || 0;
+      let prePay = getRawNumber('prePay');
+      let months = Number(document.getElementById('months').value) || 0;
+      let monthPercent = Number(document.getElementById('monthPercent').value) || 0;
+
+      if (!price || !months) {
+        alert("لطفا قیمت و تعداد ماه را وارد کنید");
+        return;
+      }
+
+      let newPrice = roundUp(price + (price * extraPercent / 100));
+      let remain = roundUp(newPrice - prePay);
+      let finalPrice = roundUp(remain + (remain * (monthPercent / 100) * months));
+      let monthly = roundUp(finalPrice / months);
+      let daily = roundUp(monthly / 30);
+
+      let table = `<table>
+        <tr><th>ماه</th><th>قسط ماهانه</th><th>جمع پرداختی تا این ماه</th></tr>`;
+      
+      let total = 0;
+      for (let i = 1; i <= months; i++) {
+        total += monthly;
+        table += `<tr>
+          <td>${i}</td>
+          <td>${formatNumber(monthly)}</td>
+          <td>${formatNumber(total)}</td>
+        </tr>`;
+      }
+      table += `<tr style="font-weight:bold; background:#f0f0f0;">
+        <td>جمع کل</td>
+        <td>-</td>
+        <td>${formatNumber(finalPrice)}</td>
+      </tr></table>`;
+
+      document.getElementById('result').innerHTML = `
+        قیمت اولیه گوشی: ${formatNumber(price)} ریال <br>
+        قیمت با درصد اضافه (${extraPercent}%): ${formatNumber(newPrice)} ریال <br>
+        بعد از پیش پرداخت (${formatNumber(prePay)}): ${formatNumber(remain)} ریال <br>
+        مبلغ نهایی با سود ${monthPercent}% ماهانه برای ${months} ماه: ${formatNumber(finalPrice)} ریال <br>
+        قسط ماهیانه: ${formatNumber(monthly)} ریال <br>
+        قسط روزانه (تقریبی): ${formatNumber(daily)} ریال
+        <br><br>
+        ${table}
+      `;
+    }
+  </script>
+</body>
+</html>
